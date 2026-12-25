@@ -123,8 +123,7 @@ export const portfolioData: PortfolioData = {
     githubUrl: "",
   },
   contact: {
-    // TODO: Add your public Web3Forms access key from https://web3forms.com/
-    web3formsAccessKey: "",
+    web3formsAccessKey: "0cd272f1-1089-47ae-91ed-89d2691d5c81",
     heading: "Initiate a conversation.",
     subheading:
       "Available for engineering discussions, backend or full-stack collaborations, and upcoming opportunities.",
