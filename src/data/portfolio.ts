@@ -191,7 +191,7 @@ export const portfolioData: PortfolioData = {
       subtitle: "Biological Pathway & Gene/Protein Interaction Explorer",
       badge: "4th Place · IEEE GRASS Hackathon 2025 · Team of 4",
       description:
-        "Biological pathway and gene/protein interaction explorer built in a team of 4, finishing 4th place at IEEE GRASS Hackathon 2025.",
+        "Biological pathway and gene/protein interaction explorer. Integrates KEGG, Reactome, BioCyc, and UniProt through unified REST APIs and GraphQL recommendation logic.",
       // TODO: Fill in your specific contribution in Pathway Explorer.
       myPart: "",
       stack: ["Spring Boot", "GraphQL", "REST"],
