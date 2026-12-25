@@ -76,8 +76,7 @@ export interface PortfolioData {
 
 export const portfolioData: PortfolioData = {
   seo: {
-    // TODO: Update with your production Vercel or custom domain URL.
-    siteUrl: "https://ayushdwibedi.vercel.app",
+    siteUrl: "https://portfolio.kd45aayush.workers.dev",
     title: "Ayush Kumar Dwibedi — Java/Spring Boot & Full-Stack Developer",
     description:
       "Portfolio of Ayush Kumar Dwibedi, BTech CSE (AI & ML) student at SRM Institute of Science and Technology, Chennai. Focused on Java/Spring Boot backend, full-stack systems, and applied ML.",
