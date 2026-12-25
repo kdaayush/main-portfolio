@@ -317,7 +317,6 @@ export function ContactSection() {
               {hasResume && (
                 <a
                   href={links.resumeUrl}
-                  download
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono-label inline-flex items-center gap-2 border border-accent/40 bg-accent/10 px-4 py-3 text-xs tracking-wider text-[#f4efe6] uppercase transition-colors hover:border-accent hover:bg-accent/20"

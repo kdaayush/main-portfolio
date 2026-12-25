@@ -110,7 +110,7 @@ export const portfolioData: PortfolioData = {
     },
   },
   links: {
-    resumeUrl: "/resume.pdf",
+    resumeUrl: "https://drive.google.com/file/d/1dJ8Sd_QpW0ydaUhXsQUhYCH5KuNQEkUi/view",
     email: "kd45aayush@gmail.com",
     linkedinUrl: "https://www.linkedin.com/in/aayush-dwibedi-631463389",
     githubUrl: "https://github.com/kdaayush",
