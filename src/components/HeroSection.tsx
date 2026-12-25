@@ -117,10 +117,10 @@ export function HeroSection() {
         </div>
         <div>
           <span className="font-mono-label block text-[11px] tracking-[0.18em] text-[#6e675d] uppercase">
-            Academic Standing
+            Graduation
           </span>
           <p className="mt-1 text-sm text-[#f4efe6]">
-            CGPA {profile.education.cgpa} · Graduating {profile.education.graduationYear}
+            Graduating {profile.education.graduationYear}
           </p>
         </div>
       </div>

@@ -35,8 +35,7 @@ export function AboutSection() {
           <p className="max-w-2xl text-base leading-relaxed text-[#a39b8f]">
             Primary focus: <span className="text-[#f4efe6]">{profile.focus}</span>. Currently
             pursuing {profile.education.degree} at {profile.education.institution},{" "}
-            {profile.education.city} ({profile.education.cgpa} CGPA, graduating{" "}
-            {profile.education.graduationYear}).
+            {profile.education.city} (graduating {profile.education.graduationYear}).
           </p>
 
           {hasLookingFor && (
@@ -59,10 +58,10 @@ export function AboutSection() {
             </div>
             <div>
               <dt className="font-mono-label text-[11px] tracking-[0.18em] text-[#6e675d] uppercase">
-                CGPA
+                Graduation
               </dt>
               <dd className="mt-1.5 text-sm font-medium text-[#f4efe6]">
-                {profile.education.cgpa}
+                Class of {profile.education.graduationYear}
               </dd>
             </div>
             <div>

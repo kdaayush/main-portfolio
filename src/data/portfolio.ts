@@ -53,7 +53,6 @@ export interface PortfolioData {
       degree: string;
       institution: string;
       city: string;
-      cgpa: string;
       graduationYear: string;
     };
   };
@@ -107,7 +106,6 @@ export const portfolioData: PortfolioData = {
       degree: "BTech CSE",
       institution: "SRM Institute of Science and Technology",
       city: "Chennai",
-      cgpa: "8.17/10",
       graduationYear: "2028",
     },
   },
