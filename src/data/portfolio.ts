@@ -110,14 +110,10 @@ export const portfolioData: PortfolioData = {
     },
   },
   links: {
-    // TODO: Place your resume at public/resume.pdf and set "/resume.pdf" (or an external link). Missing links stay hidden.
-    resumeUrl: "",
-    // TODO: Add your email address (e.g., "you@example.com").
-    email: "",
-    // TODO: Add your LinkedIn profile URL.
-    linkedinUrl: "",
-    // TODO: Add your GitHub profile URL.
-    githubUrl: "",
+    resumeUrl: "/resume.pdf",
+    email: "kd45aayush@gmail.com",
+    linkedinUrl: "https://www.linkedin.com/in/aayush-dwibedi-631463389",
+    githubUrl: "https://github.com/kdaayush",
   },
   contact: {
     web3formsAccessKey: "0cd272f1-1089-47ae-91ed-89d2691d5c81",
@@ -211,7 +207,7 @@ export const portfolioData: PortfolioData = {
       id: "srm-insider",
       role: "Vice President",
       organization: "SRM Insider",
-      periodOrMetric: "2026",
+      periodOrMetric: "2025 – Present",
     },
     {
       id: "ecell-srmist",

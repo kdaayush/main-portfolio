@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Download } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
 
@@ -63,13 +63,12 @@ export function HeroSection() {
           {hasResume && (
             <a
               href={links.resumeUrl}
-              download
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono-label inline-flex items-center gap-2 border border-[#f4efe6]/20 px-5 py-3.5 text-xs font-medium tracking-[0.16em] text-[#a39b8f] uppercase transition-colors hover:border-[#f4efe6]/50 hover:text-[#f4efe6]"
+              className="font-mono-label inline-flex items-center gap-2 border border-[#f4efe6]/20 px-5 py-3.5 text-xs font-medium tracking-[0.16em] text-[#a39b8f] uppercase transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Resume</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           )}
 

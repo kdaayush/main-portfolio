@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 
 export function Navbar() {
   const [activeSection, setActiveSection] = useState<string>("");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const resumeUrl = portfolioData.links.resumeUrl.trim();
+  const hasResume = Boolean(resumeUrl);
 
   useEffect(() => {
     const sectionIds = portfolioData.navItems.map((item) => item.id);
@@ -79,6 +81,19 @@ export function Navbar() {
               </li>
             );
           })}
+          {hasResume && (
+            <li>
+              <a
+                href={resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono-label inline-flex items-center gap-1.5 border border-accent/50 bg-accent/10 px-3.5 py-1.5 text-xs tracking-[0.16em] text-accent uppercase transition-colors hover:border-accent hover:bg-accent hover:text-[#0b0a09] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              >
+                <span>Resume</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </li>
+          )}
         </ul>
 
         <button
@@ -120,6 +135,20 @@ export function Navbar() {
                 </li>
               );
             })}
+            {hasResume && (
+              <li className="pt-1">
+                <a
+                  href={resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileOpen(false)}
+                  className="font-mono-label inline-flex items-center gap-1.5 border border-accent/50 bg-accent/10 px-3.5 py-2 text-xs tracking-[0.18em] text-accent uppercase transition-colors hover:border-accent hover:bg-accent hover:text-[#0b0a09]"
+                >
+                  <span>Resume</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       )}
