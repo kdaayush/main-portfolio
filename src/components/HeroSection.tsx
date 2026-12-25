@@ -28,7 +28,7 @@ export function HeroSection() {
 
         <p className="font-mono-label mb-6 flex items-center justify-center gap-3 text-xs tracking-[0.22em] text-[#a39b8f] uppercase lg:whitespace-nowrap">
           <span className="inline-block h-px w-8 shrink-0 bg-accent" aria-hidden="true" />
-          <span>BTECH CSE (AI &amp; ML) · SRMIST · {profile.education.graduationYear}</span>
+          <span>BTECH CSE · SRMIST · {profile.education.graduationYear}</span>
         </p>
 
         <h1 className="font-display text-[clamp(3.25rem,9vw,7.75rem)] font-bold leading-[0.88] tracking-[-0.04em] text-[#f4efe6]">

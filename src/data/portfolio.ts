@@ -79,7 +79,7 @@ export const portfolioData: PortfolioData = {
     siteUrl: "https://portfolio.kd45aayush.workers.dev",
     title: "Ayush Kumar Dwibedi — Java/Spring Boot & Full-Stack Developer",
     description:
-      "Portfolio of Ayush Kumar Dwibedi, BTech CSE (AI & ML) student at SRM Institute of Science and Technology, Chennai. Focused on Java/Spring Boot backend, full-stack systems, and applied ML.",
+      "Portfolio of Ayush Kumar Dwibedi, BTech CSE student at SRM Institute of Science and Technology, Chennai. Focused on Java/Spring Boot backend, full-stack systems, and applied ML.",
     keywords: [
       "Ayush Kumar Dwibedi",
       "Java",
@@ -98,13 +98,13 @@ export const portfolioData: PortfolioData = {
     headline:
       "Backend developer building with Java and Spring Boot, with an AI/ML foundation.",
     summary:
-      "BTech CSE (AI & ML) undergraduate at SRM Institute of Science and Technology, Chennai. Originally from Nepal, building reliable backend services and full-stack software.",
+      "BTech CSE undergraduate at SRM Institute of Science and Technology, Chennai. Originally from Nepal, building reliable backend services and full-stack software.",
     origin: "Nepal",
     focus: "Java/Spring Boot backend and full-stack development, with an ML background",
     // TODO: Add your target internships / placements and target role (e.g., "Software Engineering / Backend Internships (2027)").
     lookingFor: "",
     education: {
-      degree: "BTech CSE (AI & ML)",
+      degree: "BTech CSE",
       institution: "SRM Institute of Science and Technology",
       city: "Chennai",
       cgpa: "8.17/10",
