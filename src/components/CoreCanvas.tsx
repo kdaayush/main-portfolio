@@ -26,6 +26,8 @@ const particleVertexShader = /* glsl */ `
   uniform float uActiveExp;
   uniform float uExpPulseBoost;
   uniform vec2 uResolution;
+  uniform float uIsMobile;
+  uniform float uMobileSizeBoost;
 
   attribute vec3 aState1; // System Map (19 skill clusters)
   attribute vec3 aState2; // TraceForge (Core + 5 orbiting clusters)
@@ -206,7 +208,8 @@ const particleVertexShader = /* glsl */ `
     baseSize *= mix(0.92, 1.18, mix(haloFlag, 0.5, heroWeight));
     baseSize *= mix(1.0, 1.38, microFlag * (1.0 - heroWeight));
     baseSize *= (1.0 + beaconMask * 0.55 + expHighlight * (0.24 + uExpPulseBoost * 0.22));
-    gl_PointSize = clamp((baseSize * uPixelRatio) / max(-mvPosition.z, 0.8), 1.8, 34.0);
+    baseSize *= mix(1.0, uMobileSizeBoost, uIsMobile);
+    gl_PointSize = clamp((baseSize * uPixelRatio) / max(-mvPosition.z, 0.8), 1.8, mix(34.0, 44.0, uIsMobile));
 
     vMix = mix(finalMix, 1.0, max(beaconMask * 0.75, expHighlight * 0.45));
 
@@ -232,6 +235,8 @@ const particleFragmentShader = /* glsl */ `
   uniform vec2 uResolution;
   uniform float uTextSide;
   uniform float uIsMobile;
+  uniform float uMobileAlphaBoost;
+  uniform float uMobileVisFloor;
   uniform vec3 uBoneColor;
   uniform vec3 uPrimaryColor;
   uniform vec3 uSecondaryColor;
@@ -277,9 +282,10 @@ const particleFragmentShader = /* glsl */ `
     float rightTextCol = smoothstep(0.50, 0.55, sx);
     float behindText = leftTextCol * clamp(-uTextSide, 0.0, 1.0) + rightTextCol * clamp(uTextSide, 0.0, 1.0);
     float desktopMask = mix(1.0, 0.16, behindText);
-    float dimFactor = mix(desktopMask, 0.15, uIsMobile);
+    float dimFactor = mix(desktopMask, uMobileVisFloor, uIsMobile);
+    float alphaBoost = mix(1.0, uMobileAlphaBoost, uIsMobile);
 
-    float finalAlpha = clamp(glow * (vAlpha + sparkBoost * 0.30) * dimFactor, 0.0, 0.82);
+    float finalAlpha = clamp(glow * (vAlpha + sparkBoost * 0.30) * dimFactor * alphaBoost, 0.0, mix(0.82, 0.94, uIsMobile));
     if (finalAlpha <= 0.005) discard;
     gl_FragColor = vec4(color, finalAlpha);
   }
@@ -409,7 +415,7 @@ const lineFragmentShader = /* glsl */ `
     float rightTextCol = smoothstep(0.50, 0.55, sx);
     float behindText = leftTextCol * clamp(-uTextSide, 0.0, 1.0) + rightTextCol * clamp(uTextSide, 0.0, 1.0);
     float desktopMask = mix(1.0, 0.16, behindText);
-    float dimFactor = mix(desktopMask, 0.15, uIsMobile);
+    float dimFactor = mix(desktopMask, 0.54, uIsMobile);
 
     float finalAlpha = vAlpha * baseAlpha * dimFactor;
     if (finalAlpha <= 0.005) discard;
@@ -428,6 +434,7 @@ const ambientFieldVertexShader = /* glsl */ `
   uniform float uDriftSpeed;
   uniform float uSizeMin;
   uniform float uSizeMax;
+  uniform float uIsMobile;
 
   attribute float aSeed;
   attribute float aMix;
@@ -449,8 +456,8 @@ const ambientFieldVertexShader = /* glsl */ `
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    float sz = mix(uSizeMin, uSizeMax, aSeed);
-    gl_PointSize = clamp((sz * uPixelRatio) / max(-mvPosition.z * 0.35, 1.0), 1.2, 16.0);
+    float sz = mix(uSizeMin, uSizeMax, aSeed) * mix(1.0, 1.38, uIsMobile);
+    gl_PointSize = clamp((sz * uPixelRatio) / max(-mvPosition.z * 0.35, 1.0), 1.2, mix(16.0, 22.0, uIsMobile));
 
     vMix = aMix;
     vSeed = aSeed;
@@ -488,7 +495,8 @@ const ambientFieldFragmentShader = /* glsl */ `
     float rightTextCol = smoothstep(0.50, 0.55, sx);
     float behindText = leftTextCol * clamp(-uTextSide, 0.0, 1.0) + rightTextCol * clamp(uTextSide, 0.0, 1.0);
     float cappedBehindText = min(alpha, uTextMaxOpacity);
-    float finalAlpha = glow * mix(alpha, cappedBehindText, max(behindText, uIsMobile));
+    float mobileAlpha = min(alpha * 1.42, 0.44);
+    float finalAlpha = glow * mix(mix(alpha, cappedBehindText, behindText), mobileAlpha, uIsMobile);
 
     if (finalAlpha <= 0.005) discard;
     gl_FragColor = vec4(color, finalAlpha);
@@ -548,7 +556,9 @@ const streakFragmentShader = /* glsl */ `
     float leftTextCol = 1.0 - smoothstep(0.45, 0.50, sx);
     float rightTextCol = smoothstep(0.50, 0.55, sx);
     float behindText = leftTextCol * clamp(-uTextSide, 0.0, 1.0) + rightTextCol * clamp(uTextSide, 0.0, 1.0);
-    float finalAlpha = mix(rawAlpha, min(rawAlpha, uTextMaxOpacity), max(behindText, uIsMobile));
+    float desktopAlpha = mix(rawAlpha, min(rawAlpha, uTextMaxOpacity), behindText);
+    float mobileAlpha = min(rawAlpha * 1.35, 0.34);
+    float finalAlpha = mix(desktopAlpha, mobileAlpha, uIsMobile);
 
     if (finalAlpha <= 0.005) discard;
     gl_FragColor = vec4(color, finalAlpha);
@@ -1111,6 +1121,9 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
       uResolution: { value: new THREE.Vector2(1440, 900) },
       uTextSide: { value: -1.0 },
       uIsMobile: { value: isMobile ? 1.0 : 0.0 },
+      uMobileSizeBoost: { value: ANIMATION_CONFIG.mobile.pointSizeBoost },
+      uMobileAlphaBoost: { value: ANIMATION_CONFIG.mobile.alphaBoost },
+      uMobileVisFloor: { value: ANIMATION_CONFIG.mobile.visibilityFloor },
       uBoneColor: { value: BONE_COLOR.clone() },
       uPrimaryColor: { value: STAGE_PRIMARY_COLORS[0].clone() },
       uSecondaryColor: { value: STAGE_SECONDARY_COLORS[0].clone() },

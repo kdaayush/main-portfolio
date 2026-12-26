@@ -32,6 +32,10 @@ export function AboutSection() {
             {profile.summary}
           </p>
 
+          <blockquote className="border-l-2 border-accent pl-5 text-base leading-relaxed text-[#f4efe6]/95 sm:text-lg">
+            &ldquo;{profile.philosophy}&rdquo;
+          </blockquote>
+
           <p className="max-w-2xl text-base leading-relaxed text-[#a39b8f]">
             Primary focus: <span className="text-[#f4efe6]">{profile.focus}</span>. Currently
             pursuing {profile.education.degree} at {profile.education.institution},{" "}

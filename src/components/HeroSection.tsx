@@ -15,23 +15,23 @@ export function HeroSection() {
       aria-label="Introduction"
       className="relative mx-auto flex min-h-screen max-w-7xl flex-col items-center justify-center px-6 pt-24 pb-14 text-center lg:px-10"
     >
-      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 py-10 sm:px-12 sm:py-12">
-        {/* Radial obsidian vignette behind centered hero text for crisp readability */}
+      <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-2 py-8 sm:px-10 sm:py-12">
+        {/* Radial obsidian vignette behind centered hero text (lighter on mobile so 3D particles pop) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-12 -inset-y-10 -z-10"
+          className="pointer-events-none absolute -inset-x-4 -inset-y-8 -z-10 opacity-60 md:-inset-x-12 md:-inset-y-10 md:opacity-100"
           style={{
             background:
               "radial-gradient(ellipse at center, rgba(11, 10, 9, 0.72) 0%, rgba(11, 10, 9, 0.44) 52%, transparent 78%)",
           }}
         />
 
-        <p className="font-mono-label mb-6 flex items-center justify-center gap-3 text-xs tracking-[0.22em] text-[#a39b8f] uppercase lg:whitespace-nowrap">
-          <span className="inline-block h-px w-8 shrink-0 bg-accent" aria-hidden="true" />
+        <p className="font-mono-label mb-5 flex items-center justify-center gap-3 text-[11px] tracking-[0.18em] text-[#a39b8f] uppercase sm:mb-6 sm:text-xs sm:tracking-[0.22em] lg:whitespace-nowrap">
+          <span className="inline-block h-px w-6 shrink-0 bg-accent sm:w-8" aria-hidden="true" />
           <span>BTECH CSE · SRMIST · {profile.education.graduationYear}</span>
         </p>
 
-        <h1 className="font-display text-[clamp(3.25rem,9vw,7.75rem)] font-bold leading-[0.88] tracking-[-0.04em] text-[#f4efe6]">
+        <h1 className="font-display max-w-full text-[clamp(2.55rem,9.8vw,7.75rem)] font-bold leading-[0.90] tracking-[-0.04em] text-[#f4efe6]">
           <span className="block">{profile.firstName}</span>
           <span className="block text-[#f4efe6]/90">
             {profile.lastName}
@@ -39,11 +39,11 @@ export function HeroSection() {
           </span>
         </h1>
 
-        <p className="mt-8 max-w-xl text-lg leading-relaxed text-[#a39b8f] sm:text-xl">
+        <p className="mt-6 max-w-xl text-base leading-relaxed text-[#a39b8f] sm:mt-8 sm:text-xl">
           {profile.headline}
         </p>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-10 sm:gap-4">
           <a
             href="#projects"
             className="font-mono-label inline-flex items-center gap-2.5 bg-accent px-6 py-3.5 text-xs font-semibold tracking-[0.16em] text-[#0b0a09] uppercase transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"

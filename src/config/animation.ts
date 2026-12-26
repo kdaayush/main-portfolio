@@ -86,6 +86,14 @@ export const ANIMATION_CONFIG = {
     /** Maximum streak opacity behind text column. */
     textColumnMaxOpacity: 0.22,
   },
+  mobile: {
+    /** Point size multiplier on viewports < 768px to compensate for DPR=1 & lower count. */
+    pointSizeBoost: 1.44,
+    /** Alpha/brightness multiplier on viewports < 768px. */
+    alphaBoost: 1.38,
+    /** Minimum mobile visibility floor vs desktop text-column mask. */
+    visibilityFloor: 0.56,
+  },
   scroll: {
     /** GSAP ScrollTrigger scrub smoothing in seconds. */
     scrub: 1.5,

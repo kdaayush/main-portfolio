@@ -85,7 +85,7 @@ export function ExperienceSection() {
                   tabIndex={0}
                   data-exp-index={idx}
                   data-exp-active={isHighlighted ? "true" : "false"}
-                  className={`grid cursor-default gap-2 py-6 transition-colors focus:outline-none sm:grid-cols-12 sm:items-center sm:py-7 ${
+                  className={`grid cursor-default gap-x-2 gap-y-3 py-6 transition-colors focus:outline-none sm:grid-cols-12 sm:items-baseline sm:py-7 ${
                     isHighlighted ? "bg-accent/[0.04]" : ""
                   }`}
                 >
@@ -96,14 +96,17 @@ export function ExperienceSection() {
                   >
                     0{idx + 1}
                   </span>
-                  <h3 className="font-display text-lg font-medium tracking-tight text-[#f4efe6] sm:col-span-5">
+                  <h3 className="font-display text-lg font-medium tracking-tight text-[#f4efe6] sm:col-span-4">
                     {item.role}
                   </h3>
-                  <p className="text-sm text-[#a39b8f] sm:col-span-3">
+                  <p className="text-sm text-[#f4efe6]/80 sm:col-span-3">
                     {item.organization}
                   </p>
-                  <p className="font-mono-label text-xs tracking-[0.14em] text-accent uppercase sm:col-span-2 sm:text-right">
+                  <p className="font-mono-label text-xs tracking-[0.14em] text-accent uppercase sm:col-span-3 sm:text-right">
                     {item.periodOrMetric}
+                  </p>
+                  <p className="text-sm leading-relaxed text-[#a39b8f] sm:col-span-10 sm:col-start-3">
+                    {item.scope}
                   </p>
                 </li>
               );
