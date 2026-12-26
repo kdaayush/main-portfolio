@@ -92,6 +92,7 @@ const CHAPTER_TRANSITIONS = [
   "about",
   "traceforge",
   "pathway-explorer",
+  "dipad",
   "experience",
   "contact",
 ] as const;
@@ -118,7 +119,7 @@ export function CoreStage() {
       lenis.on("scroll", ScrollTrigger.update);
     }
 
-    const segmentProgress = [0, 0, 0, 0, 0];
+    const segmentProgress = [0, 0, 0, 0, 0, 0];
     const triggers: ScrollTrigger[] = [];
 
     const syncRootAccentVariables = (stage: number) => {
@@ -134,7 +135,7 @@ export function CoreStage() {
     const syncState = () => {
       const totalStage = segmentProgress.reduce((acc, v) => acc + v, 0);
       scrollState.stageProgress = totalStage;
-      scrollState.activeIndex = Math.min(5, Math.max(0, Math.round(totalStage)));
+      scrollState.activeIndex = Math.min(6, Math.max(0, Math.round(totalStage)));
       syncRootAccentVariables(totalStage);
     };
 

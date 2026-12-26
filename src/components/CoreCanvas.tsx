@@ -32,18 +32,22 @@ const particleVertexShader = /* glsl */ `
   attribute vec3 aState1; // System Map (19 skill clusters)
   attribute vec3 aState2; // TraceForge (Core + 5 orbiting clusters)
   attribute vec3 aState3; // Pathway Explorer (Long branching 3D pathway)
-  attribute vec3 aState4; // Experience (3 large labelled clusters)
-  attribute vec3 aState5; // Contact (Glowing beacon)
+  attribute vec3 aState4; // DIPAD (4-stage vision pipeline planes)
+  attribute vec3 aState5; // Experience (3 large labelled clusters)
+  attribute vec3 aState6; // Contact (Glowing beacon)
   attribute vec3 aLocalOffset; // Vector from each particle's cluster center
   attribute float aSeed;
   attribute float aMix;
   attribute float aOrbitFlag;
   attribute vec4 aClusterMeta; // x = clusterPhase, y = halo, z = micro, w = expIndex
+  attribute vec3 aDipadMeta; // x = planeIndex (0..3), y = planeV (-0.72..0.72), z = activeClassNodeFlag
 
   varying float vMix;
   varying float vAlpha;
   varying float vBeaconBoost;
   varying float vExpHighlight;
+  varying float vDipadScan;
+  varying float vDipadClass;
   varying float vHalo;
   varying float vMicro;
   varying float vSeed;
@@ -90,10 +94,10 @@ const particleVertexShader = /* glsl */ `
   }
 
   vec3 getTargetPosition(float s, out float localT) {
-    float clamped = clamp(s, 0.0, 5.0);
-    if (clamped >= 5.0) {
+    float clamped = clamp(s, 0.0, 6.0);
+    if (clamped >= 6.0) {
       localT = 1.0;
-      return aState5;
+      return aState6;
     }
 
     float seg = floor(clamped);
@@ -130,9 +134,12 @@ const particleVertexShader = /* glsl */ `
     } else if (seg < 3.5) {
       posA = aState3;
       posB = aState4;
-    } else {
+    } else if (seg < 4.5) {
       posA = aState4;
       posB = aState5;
+    } else {
+      posA = aState5;
+      posB = aState6;
     }
 
     return mix(posA, posB, m);
@@ -148,7 +155,7 @@ const particleVertexShader = /* glsl */ `
     float expIndexAttr = aClusterMeta.w;
 
     // Subtle scroll transition burst so shapes stay recognisable
-    float isEndpoint = step(4.999, uStage);
+    float isEndpoint = step(5.999, uStage);
     float burst = sin(localT * 3.14159265) * (1.0 - isEndpoint);
 
     vec3 noiseVec = vec3(
@@ -160,25 +167,39 @@ const particleVertexShader = /* glsl */ `
     basePos += noiseDir * burst * (0.20 + aSeed * 0.24);
 
     float heroWeight = 1.0 - smoothstep(0.15, 0.85, uStage);
-    float beaconMask = smoothstep(4.2, 5.0, uStage);
+    float dipadWeight = smoothstep(0.55, 0.95, 1.0 - abs(uStage - 4.0));
+    float expWeight = smoothstep(0.55, 0.95, 1.0 - abs(uStage - 5.0));
+    float beaconMask = smoothstep(5.2, 6.0, uStage);
 
-    // 1) Continuous outer halo orbital rotation around parent cluster center (inactive in open Hero field)
+    // 1) Continuous outer halo orbital rotation around parent cluster center (inactive in open Hero & crisp DIPAD grid)
     vec3 haloOrbitAxis = normalize(vec3(0.18, 1.0, 0.14));
     vec3 rotatedOffset = rotAxisAngle(haloOrbitAxis, uTime * uHaloOrbitSpeed * (0.7 + aSeed * 0.6)) * aLocalOffset;
-    basePos += (rotatedOffset - aLocalOffset) * haloFlag * (1.0 - heroWeight);
+    float suppressClusterMotion = max(heroWeight, dipadWeight * 0.9);
+    basePos += (rotatedOffset - aLocalOffset) * haloFlag * (1.0 - suppressClusterMotion);
 
     // 2) Noticeable staggered per-cluster breathing (+/-10.5% on ~3.6s cycle)
     float breathWave = sin(uTime * uBreathSpeed + cPhase) * uBreathAmp;
-    basePos += aLocalOffset * breathWave * (1.0 - heroWeight);
+    basePos += aLocalOffset * breathWave * (1.0 - suppressClusterMotion);
 
-    // 3) Stronger 3D curl swirl & individual orbital drift
-    float curlScale = uCurlAmp * mix(0.65 + haloFlag * 0.95, 1.15, heroWeight) * (1.0 - beaconMask * 0.35);
+    // 3) Stronger 3D curl swirl & individual orbital drift (softened inside structured DIPAD planes)
+    float curlScale = uCurlAmp * mix(0.65 + haloFlag * 0.95, 1.15, heroWeight) * (1.0 - beaconMask * 0.35) * (1.0 - dipadWeight * 0.84);
     basePos += curlDisplacement(basePos, uTime * uCurlSpeed) * curlScale;
     basePos += vec3(
       cos(uTime * uDriftSpeed + aSeed * 6.2831),
       sin(uTime * uDriftSpeed * 0.85 + aSeed * 6.2831),
       sin(uTime * uDriftSpeed * 1.1 + aSeed * 6.2831)
-    ) * uDriftAmp * mix(0.45 + haloFlag * 0.85, 1.15, heroWeight);
+    ) * uDriftAmp * mix(0.45 + haloFlag * 0.85, 1.15, heroWeight) * (1.0 - dipadWeight * 0.82);
+
+    // DIPAD 4-Stage Pipeline animations: sequential plane scan + Plane 2 scanline + Plane 4 classification pulse
+    float dipadPlane = aDipadMeta.x;
+    float dipadV = aDipadMeta.y;
+    float isDipadActiveClass = step(0.5, aDipadMeta.z);
+    float scanHead = fract(uTime * 0.30) * 4.4 - 0.5;
+    float scanWave = smoothstep(0.85, 0.0, abs(dipadPlane - scanHead)) * dipadWeight * (1.0 - microFlag);
+    float horizSweep = fract(uTime * 0.52) * 1.5 - 0.75;
+    float horizPulse = smoothstep(0.16, 0.0, abs(dipadV - horizSweep)) * step(0.5, dipadPlane) * step(dipadPlane, 1.5) * dipadWeight * (1.0 - microFlag);
+    float activeClassPulse = (0.65 + 0.35 * sin(uTime * 3.2)) * isDipadActiveClass * dipadWeight * (1.0 - microFlag);
+    basePos += vec3(0.28, 0.03, 0.95) * (scanWave * 0.04 + horizPulse * 0.025);
 
     // Additive mouse parallax + subtle cursor repulsion in Hero open field
     float aspect = uResolution.x / max(uResolution.y, 1.0);
@@ -195,7 +216,6 @@ const particleVertexShader = /* glsl */ `
     basePos.y += uMouse.y * (0.11 + heroWeight * 0.12 * depthParallax + microFlag * 0.05);
 
     // Experience row hover / scroll cluster highlight
-    float expWeight = smoothstep(0.55, 0.95, 1.0 - abs(uStage - 4.0));
     float isActiveExpCluster = 1.0 - step(0.5, abs(expIndexAttr - uActiveExp));
     float expHighlight = expWeight * isActiveExpCluster * (1.0 - microFlag);
 
@@ -207,20 +227,22 @@ const particleVertexShader = /* glsl */ `
     float baseSize = mix(19.0, 30.0, finalMix) * (0.72 + 0.52 * aSeed);
     baseSize *= mix(0.92, 1.18, mix(haloFlag, 0.5, heroWeight));
     baseSize *= mix(1.0, 1.38, microFlag * (1.0 - heroWeight));
-    baseSize *= (1.0 + beaconMask * 0.55 + expHighlight * (0.24 + uExpPulseBoost * 0.22));
+    baseSize *= (1.0 + beaconMask * 0.55 + expHighlight * (0.24 + uExpPulseBoost * 0.22) + scanWave * 0.28 + horizPulse * 0.26 + activeClassPulse * 0.48);
     baseSize *= mix(1.0, uMobileSizeBoost, uIsMobile);
     gl_PointSize = clamp((baseSize * uPixelRatio) / max(-mvPosition.z, 0.8), 1.8, mix(34.0, 44.0, uIsMobile));
 
     vMix = mix(finalMix, 1.0, max(beaconMask * 0.75, expHighlight * 0.45));
 
     float expAlphaScale = mix(1.0, mix(0.72, 1.0, isActiveExpCluster), expWeight);
-    float haloAlpha = mix(1.0, 0.52, haloFlag * (1.0 - heroWeight));
+    float haloAlpha = mix(1.0, 0.52, haloFlag * (1.0 - max(heroWeight, dipadWeight * 0.6)));
     float microAlpha = mix(1.0, 0.38, microFlag * (1.0 - heroWeight));
     float heroAlphaScale = mix(1.0, 0.74, heroWeight);
 
     vAlpha = 0.84 * heroAlphaScale * mix(1.0, 0.60, beaconMask) * expAlphaScale * haloAlpha * microAlpha;
     vBeaconBoost = beaconMask;
     vExpHighlight = expHighlight * (0.6 + uExpPulseBoost * 0.4);
+    vDipadScan = max(scanWave, horizPulse * 0.9);
+    vDipadClass = activeClassPulse;
     vHalo = haloFlag * (1.0 - heroWeight);
     vMicro = microFlag * (1.0 - heroWeight);
     vSeed = aSeed;
@@ -245,6 +267,8 @@ const particleFragmentShader = /* glsl */ `
   varying float vAlpha;
   varying float vBeaconBoost;
   varying float vExpHighlight;
+  varying float vDipadScan;
+  varying float vDipadClass;
   varying float vHalo;
   varying float vMicro;
   varying float vSeed;
@@ -268,12 +292,17 @@ const particleFragmentShader = /* glsl */ `
     color = mix(
       color,
       uSecondaryColor,
-      clamp(max(vBeaconBoost * 0.55, vExpHighlight * 0.58), 0.0, 1.0)
+      clamp(max(vBeaconBoost * 0.55, max(vExpHighlight * 0.58, vDipadClass * 0.88)), 0.0, 1.0)
+    );
+    color = mix(
+      color,
+      mix(uBoneColor, uPrimaryColor, 0.35),
+      clamp(vDipadScan * 0.55, 0.0, 0.55)
     );
     color = mix(
       color,
       peakTint,
-      clamp(sparkBoost * 0.62 + max(vBeaconBoost, vExpHighlight) * 0.20, 0.0, 0.62) *
+      clamp(sparkBoost * 0.62 + max(vBeaconBoost, max(vExpHighlight, vDipadClass * 0.75)) * 0.20, 0.0, 0.62) *
         (1.0 - dist * 1.70)
     );
 
@@ -285,7 +314,7 @@ const particleFragmentShader = /* glsl */ `
     float dimFactor = mix(desktopMask, uMobileVisFloor, uIsMobile);
     float alphaBoost = mix(1.0, uMobileAlphaBoost, uIsMobile);
 
-    float finalAlpha = clamp(glow * (vAlpha + sparkBoost * 0.30) * dimFactor * alphaBoost, 0.0, mix(0.82, 0.94, uIsMobile));
+    float finalAlpha = clamp(glow * (vAlpha + sparkBoost * 0.30 + max(vDipadScan * 0.18, vDipadClass * 0.22)) * dimFactor * alphaBoost, 0.0, mix(0.82, 0.94, uIsMobile));
     if (finalAlpha <= 0.005) discard;
     gl_FragColor = vec4(color, finalAlpha);
   }
@@ -740,8 +769,9 @@ function createAllStatesData(particleCount: number) {
   const state1 = new Float32Array(particleCount * 3); // 1: System Map (19 skill hubs)
   const state2 = new Float32Array(particleCount * 3); // 2: TraceForge Orbit (Core + 5 clusters)
   const state3 = new Float32Array(particleCount * 3); // 3: Pathway Explorer (Long branching 3D)
-  const state4 = new Float32Array(particleCount * 3); // 4: Experience (3 large labelled clusters)
-  const state5 = new Float32Array(particleCount * 3); // 5: Contact (Beacon)
+  const state4 = new Float32Array(particleCount * 3); // 4: DIPAD (4-stage vision pipeline planes)
+  const state5 = new Float32Array(particleCount * 3); // 5: Experience (3 large labelled clusters)
+  const state6 = new Float32Array(particleCount * 3); // 6: Contact (Beacon)
 
   const localOffsets = new Float32Array(particleCount * 3);
   const seeds = new Float32Array(particleCount);
@@ -751,6 +781,32 @@ function createAllStatesData(particleCount: number) {
   const clusterPhases = new Float32Array(particleCount);
   const haloFlags = new Float32Array(particleCount);
   const microFlags = new Float32Array(particleCount);
+  const dipadMeta = new Float32Array(particleCount * 3);
+
+  // DIPAD 4-Stage Vision Pipeline tilted planes stacked along X/Z
+  const dipadCenters = [
+    new THREE.Vector3(-1.14, 0.24, -0.78), // Plane 0: Input / CLAHE
+    new THREE.Vector3(-0.38, 0.08, -0.26), // Plane 1: NLM / Wiener Restoration
+    new THREE.Vector3(0.38, -0.08, 0.26),  // Plane 2: GLCM / LBP / PCA Keypoints
+    new THREE.Vector3(1.14, -0.24, 0.78),  // Plane 3: 3-Class Output (Normal / Tumour / Pneumonia)
+  ];
+  const dipadEuler = new THREE.Euler(0.08, -0.34, 0.0);
+  const dipadQuat = new THREE.Quaternion().setFromEuler(dipadEuler);
+  const dipadPlanePt = (planeIdx: number, u: number, v: number, zJitter = 0) => {
+    const pt = new THREE.Vector3(u, v, zJitter).applyQuaternion(dipadQuat);
+    return pt.add(dipadCenters[planeIdx]);
+  };
+  const dipadFeatureKeypoints: Array<[number, number]> = [
+    [-0.28, 0.42],
+    [0.24, 0.48],
+    [-0.12, 0.14],
+    [0.32, 0.06],
+    [-0.36, -0.22],
+    [0.08, -0.18],
+    [-0.18, -0.50],
+    [0.28, -0.44],
+  ];
+  const dipadClassNodesV = [0.50, 0.0, -0.50]; // Normal, Tumour (active), Pneumonia
 
   const microCentersRight = [
     new THREE.Vector3(-1.32, 1.48, -1.95),
@@ -884,7 +940,7 @@ function createAllStatesData(particleCount: number) {
 
     const frac = i / particleCount;
 
-    // 7% ambient depth micro-clusters for states 1..5
+    // 7% ambient depth micro-clusters for states 1..6
     if (frac >= 0.93) {
       microFlags[i] = 1.0;
       const mIdx = i % microCentersRight.length;
@@ -896,6 +952,7 @@ function createAllStatesData(particleCount: number) {
       writeCoreAndHaloPoint(state3, i, microCentersLeft[mIdx], s4, s5, s6, 0.5, 0.28);
       writeCoreAndHaloPoint(state4, i, microCentersRight[mIdx], s4, s5, s6, 0.5, 0.28);
       writeCoreAndHaloPoint(state5, i, microCentersRight[mIdx], s4, s5, s6, 0.5, 0.28);
+      writeCoreAndHaloPoint(state6, i, microCentersRight[mIdx], s4, s5, s6, 0.5, 0.28);
       continue;
     }
 
@@ -917,17 +974,84 @@ function createAllStatesData(particleCount: number) {
     const pNode = pathwayBranchNodes[i % pathwayBranchNodes.length];
     writeCoreAndHaloPoint(state3, i, pNode, s4, s5, s6, s1, 0.36);
 
+    // State 4: DIPAD 4-Stage Vision Pipeline planes
+    const dipadCount = Math.floor(particleCount * 0.93);
+    const dFrac = i / Math.max(dipadCount, 1);
+    if (dFrac < 0.32) {
+      // Plane 0: Dense 22x22 CLAHE Input grid
+      const cols = 22;
+      const gIdx = i % (cols * cols);
+      const gx = gIdx % cols;
+      const gy = Math.floor(gIdx / cols);
+      const u = (gx / (cols - 1) - 0.5) * 1.04 + (s4 - 0.5) * 0.018;
+      const v = (gy / (cols - 1) - 0.5) * 1.36 + (s5 - 0.5) * 0.018;
+      const pt = dipadPlanePt(0, u, v, (s6 - 0.5) * 0.02);
+      state4[i * 3] = pt.x;
+      state4[i * 3 + 1] = pt.y;
+      state4[i * 3 + 2] = pt.z;
+      dipadMeta[i * 3] = 0.0;
+      dipadMeta[i * 3 + 1] = v;
+      dipadMeta[i * 3 + 2] = 0.0;
+    } else if (dFrac < 0.58) {
+      // Plane 1: Cleaner 16x16 denoised restoration grid
+      const cols = 16;
+      const gIdx = i % (cols * cols);
+      const gx = gIdx % cols;
+      const gy = Math.floor(gIdx / cols);
+      const u = (gx / (cols - 1) - 0.5) * 0.94;
+      const v = (gy / (cols - 1) - 0.5) * 1.24;
+      const pt = dipadPlanePt(1, u, v, 0);
+      state4[i * 3] = pt.x;
+      state4[i * 3 + 1] = pt.y;
+      state4[i * 3 + 2] = pt.z;
+      dipadMeta[i * 3] = 1.0;
+      dipadMeta[i * 3 + 1] = v;
+      dipadMeta[i * 3 + 2] = 0.0;
+    } else if (dFrac < 0.80) {
+      // Plane 2: Sparse high-intensity keypoint clusters
+      const kp = dipadFeatureKeypoints[i % dipadFeatureKeypoints.length];
+      const angle = s4 * Math.PI * 2;
+      const r = Math.pow(s5, 1.8) * 0.14;
+      const u = kp[0] + Math.cos(angle) * r;
+      const v = kp[1] + Math.sin(angle) * r;
+      const pt = dipadPlanePt(2, u, v, (s6 - 0.5) * 0.03);
+      state4[i * 3] = pt.x;
+      state4[i * 3 + 1] = pt.y;
+      state4[i * 3 + 2] = pt.z;
+      dipadMeta[i * 3] = 2.0;
+      dipadMeta[i * 3 + 1] = v;
+      dipadMeta[i * 3 + 2] = 0.0;
+    } else {
+      // Plane 3: 3 Classification output nodes (Normal / Tumour / Pneumonia)
+      const cIdx = i % 3;
+      const isActiveNode = cIdx === 1 ? 1.0 : 0.0; // Highlight middle Tumour/Prediction node in emerald
+      const radMax = isActiveNode > 0.5 ? 0.22 : 0.16;
+      const angle = s4 * Math.PI * 2;
+      const r = 0.01 + Math.pow(s5, 2.1) * radMax;
+      const u = Math.cos(angle) * r;
+      const v = dipadClassNodesV[cIdx] + Math.sin(angle) * r;
+      const pt = dipadPlanePt(3, u, v, (s6 - 0.5) * 0.06);
+      state4[i * 3] = pt.x;
+      state4[i * 3 + 1] = pt.y;
+      state4[i * 3 + 2] = pt.z;
+      dipadMeta[i * 3] = 3.0;
+      dipadMeta[i * 3 + 1] = v;
+      dipadMeta[i * 3 + 2] = isActiveNode;
+    }
+
+    // State 5: Experience 3 clusters
     const expIdx = i % experienceClusters.length;
     expIndices[i] = expIdx;
-    writeCoreAndHaloPoint(state4, i, experienceClusters[expIdx].pos, s4, s5, s6, s1, 0.54);
+    writeCoreAndHaloPoint(state5, i, experienceClusters[expIdx].pos, s4, s5, s6, s1, 0.54);
 
+    // State 6: Contact Beacon
     const isFlare = s1 > 0.78;
     if (isFlare) {
-      state5[i * 3] = (s2 - 0.5) * 0.28;
-      state5[i * 3 + 1] = (s3 - 0.5) * 2.5;
-      state5[i * 3 + 2] = (s4 - 0.5) * 0.28;
+      state6[i * 3] = (s2 - 0.5) * 0.28;
+      state6[i * 3 + 1] = (s3 - 0.5) * 2.5;
+      state6[i * 3 + 2] = (s4 - 0.5) * 0.28;
     } else {
-      writeCoreAndHaloPoint(state5, i, new THREE.Vector3(0, 0, 0), s4, s5, s3, s1, 0.64);
+      writeCoreAndHaloPoint(state6, i, new THREE.Vector3(0, 0, 0), s4, s5, s3, s1, 0.64);
     }
   }
 
@@ -946,11 +1070,13 @@ function createAllStatesData(particleCount: number) {
   particleGeometry.setAttribute("aState3", new THREE.BufferAttribute(state3, 3));
   particleGeometry.setAttribute("aState4", new THREE.BufferAttribute(state4, 3));
   particleGeometry.setAttribute("aState5", new THREE.BufferAttribute(state5, 3));
+  particleGeometry.setAttribute("aState6", new THREE.BufferAttribute(state6, 3));
   particleGeometry.setAttribute("aLocalOffset", new THREE.BufferAttribute(localOffsets, 3));
   particleGeometry.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
   particleGeometry.setAttribute("aMix", new THREE.BufferAttribute(mixes, 1));
   particleGeometry.setAttribute("aOrbitFlag", new THREE.BufferAttribute(orbitFlags, 1));
   particleGeometry.setAttribute("aClusterMeta", new THREE.BufferAttribute(clusterMeta, 4));
+  particleGeometry.setAttribute("aDipadMeta", new THREE.BufferAttribute(dipadMeta, 3));
 
   const systemMapEdges: Array<{ a: THREE.Vector3; b: THREE.Vector3; seed: number }> = [];
   for (let i = 0; i < systemMapHubs.length; i++) {
@@ -976,6 +1102,54 @@ function createAllStatesData(particleCount: number) {
 
   const line3Geometry = buildLineGeometry(pathwayEdges);
 
+  // DIPAD 4-Stage plane borders + forward stage feedlines
+  const dipadEdges: Array<{
+    a: THREE.Vector3;
+    b: THREE.Vector3;
+    seed: number;
+    tStart?: number;
+    tEnd?: number;
+  }> = [];
+  for (let p = 0; p < 4; p++) {
+    const hw = p === 0 ? 0.54 : p === 1 ? 0.50 : p === 2 ? 0.44 : 0.34;
+    const hh = p === 0 ? 0.72 : p === 1 ? 0.66 : p === 2 ? 0.58 : 0.68;
+    const tl = dipadPlanePt(p, -hw, hh, 0);
+    const tr = dipadPlanePt(p, hw, hh, 0);
+    const br = dipadPlanePt(p, hw, -hh, 0);
+    const bl = dipadPlanePt(p, -hw, -hh, 0);
+    const tBase = p / 4;
+    dipadEdges.push({ a: tl, b: tr, seed: 0.1 * p, tStart: tBase, tEnd: tBase + 0.18 });
+    dipadEdges.push({ a: tr, b: br, seed: 0.1 * p, tStart: tBase, tEnd: tBase + 0.18 });
+    dipadEdges.push({ a: br, b: bl, seed: 0.1 * p, tStart: tBase, tEnd: tBase + 0.18 });
+    dipadEdges.push({ a: bl, b: tl, seed: 0.1 * p, tStart: tBase, tEnd: tBase + 0.18 });
+  }
+  // Forward sequential pulses from Plane 0 -> Plane 1 -> Plane 2 -> 3 Output Nodes on Plane 3
+  const flowVs = [0.42, 0.0, -0.42];
+  flowVs.forEach((v, idx) => {
+    dipadEdges.push({
+      a: dipadPlanePt(0, 0, v, 0),
+      b: dipadPlanePt(1, 0, v * 0.9, 0),
+      seed: idx * 0.25,
+      tStart: 0.0,
+      tEnd: 0.33,
+    });
+    dipadEdges.push({
+      a: dipadPlanePt(1, 0, v * 0.9, 0),
+      b: dipadPlanePt(2, 0, dipadFeatureKeypoints[idx * 2][1], 0),
+      seed: idx * 0.25,
+      tStart: 0.33,
+      tEnd: 0.66,
+    });
+    dipadEdges.push({
+      a: dipadPlanePt(2, 0, dipadFeatureKeypoints[idx * 2][1], 0),
+      b: dipadPlanePt(3, 0, dipadClassNodesV[idx], 0),
+      seed: idx * 0.25,
+      tStart: 0.66,
+      tEnd: 1.0,
+    });
+  });
+  const line4Geometry = buildLineGeometry(dipadEdges);
+
   const expEdges = [
     {
       a: experienceClusters[0].pos,
@@ -992,7 +1166,7 @@ function createAllStatesData(particleCount: number) {
       tEnd: 1.0,
     },
   ];
-  const line4Geometry = buildLineGeometry(expEdges);
+  const line5Geometry = buildLineGeometry(expEdges);
 
   return {
     experienceClusters,
@@ -1001,6 +1175,7 @@ function createAllStatesData(particleCount: number) {
     line2Geometry,
     line3Geometry,
     line4Geometry,
+    line5Geometry,
   };
 }
 
@@ -1020,6 +1195,7 @@ const STATE_PRESETS: StateViewPreset[] = [
   { groupX: -1.85, camPos: [0, 0.15, 6.0], lookAt: [0, 0, 0], textSide: 1.0 },
   { groupX: 1.88, camPos: [0, 0.65, 5.9], lookAt: [0, 0, 0], textSide: -1.0 },
   { groupX: -1.78, camPos: [0, 0.25, 5.1], lookAt: [-0.45, 0, -4.0], textSide: 1.0 },
+  { groupX: 1.84, camPos: [0, 0.10, 5.95], lookAt: [0, 0, 0], textSide: -1.0 },
   { groupX: 1.72, camPos: [0, 0.0, 5.85], lookAt: [0, 0, 0], textSide: -1.0 },
   { groupX: 1.88, camPos: [0, 0.05, 4.9], lookAt: [0, 0, 0], textSide: -1.0 },
 ];
@@ -1070,6 +1246,7 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
   const line2MatRef = useRef<THREE.ShaderMaterial>(null);
   const line3MatRef = useRef<THREE.ShaderMaterial>(null);
   const line4MatRef = useRef<THREE.ShaderMaterial>(null);
+  const line5MatRef = useRef<THREE.ShaderMaterial>(null);
 
   const lookAtTarget = useRef(new THREE.Vector3(0, 0, 0));
   const desiredLookAt = useRef(new THREE.Vector3(0, 0, 0));
@@ -1088,6 +1265,7 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
     line2Geometry,
     line3Geometry,
     line4Geometry,
+    line5Geometry,
   } = useMemo(() => createAllStatesData(particleCount), [particleCount]);
 
   const { ambientGeometry, streakGeometry } = useMemo(
@@ -1197,7 +1375,11 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
     [isMobile]
   );
   const line4Uniforms = useMemo(
-    () => createLineUniforms(4.0, 0.0, 0.25, 0.0, 1.0, 0.0, isMobile),
+    () => createLineUniforms(4.0, 1.0, 0.30, 0.0, 0.0, 0.0, isMobile),
+    [isMobile]
+  );
+  const line5Uniforms = useMemo(
+    () => createLineUniforms(5.0, 0.0, 0.25, 0.0, 1.0, 0.0, isMobile),
     [isMobile]
   );
 
@@ -1210,6 +1392,7 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
       line2MatRef.current,
       line3MatRef.current,
       line4MatRef.current,
+      line5MatRef.current,
     ];
     for (const mat of mats) {
       if (mat) mat.needsUpdate = true;
@@ -1225,6 +1408,7 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
       line2Geometry.dispose();
       line3Geometry.dispose();
       line4Geometry.dispose();
+      line5Geometry.dispose();
       expLabelTextures.forEach((tex) => tex.dispose());
     };
   }, [
@@ -1235,6 +1419,7 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
     line2Geometry,
     line3Geometry,
     line4Geometry,
+    line5Geometry,
     expLabelTextures,
   ]);
 
@@ -1245,9 +1430,9 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
     const flight = scrollState.pathwayFlight;
     const activeExp = scrollState.activeExpIndex;
 
-    const clamped = THREE.MathUtils.clamp(stage, 0, 5);
-    const seg = Math.min(4, Math.floor(clamped));
-    const localT = clamped >= 5 ? 1 : clamped - seg;
+    const clamped = THREE.MathUtils.clamp(stage, 0, 6);
+    const seg = Math.min(5, Math.floor(clamped));
+    const localT = clamped >= 6 ? 1 : clamped - seg;
     const smoothT = THREE.MathUtils.smoothstep(localT, 0, 1);
 
     const a = STATE_PRESETS[seg];
@@ -1316,6 +1501,7 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
       line2MatRef.current,
       line3MatRef.current,
       line4MatRef.current,
+      line5MatRef.current,
     ];
     for (const mat of lineMats) {
       if (!mat) continue;
@@ -1335,7 +1521,7 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
 
     if (expLabelsRef.current) {
       const expAlpha =
-        THREE.MathUtils.smoothstep(1.0 - Math.abs(stage - 4.0), 0.45, 0.88) *
+        THREE.MathUtils.smoothstep(1.0 - Math.abs(stage - 5.0), 0.45, 0.88) *
         (isMobile ? 0.15 : 1.0);
       expLabelsRef.current.visible = expAlpha > 0.02;
       if (expLabelsRef.current.visible) {
@@ -1365,7 +1551,8 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
 
       const pathwayWeight = THREE.MathUtils.smoothstep(1 - Math.abs(stage - 3), 0.2, 0.9);
       const heroWeight = 1.0 - THREE.MathUtils.smoothstep(stage, 0.15, 0.75);
-      const expWeight = THREE.MathUtils.smoothstep(1.0 - Math.abs(stage - 4.0), 0.3, 0.85);
+      const dipadWeight = THREE.MathUtils.smoothstep(1.0 - Math.abs(stage - 4.0), 0.3, 0.85);
+      const expWeight = THREE.MathUtils.smoothstep(1.0 - Math.abs(stage - 5.0), 0.3, 0.85);
 
       const ambientRotY = THREE.MathUtils.lerp(
         t * ANIMATION_CONFIG.sceneSpeeds.groupRotationSpeed + rotOsc + stage * 0.35,
@@ -1373,9 +1560,11 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
         pathwayWeight
       );
       const heroRotY = rotOsc * 0.35 + state.pointer.x * 0.05;
+      const dipadRotY = rotOsc * 0.42 + state.pointer.x * 0.08;
       const expRotY = rotOsc * 0.75 + state.pointer.x * 0.06;
 
       let targetRotY = THREE.MathUtils.lerp(ambientRotY, heroRotY, heroWeight);
+      targetRotY = THREE.MathUtils.lerp(targetRotY, dipadRotY, dipadWeight);
       targetRotY = THREE.MathUtils.lerp(targetRotY, expRotY, expWeight);
 
       const targetRotX =
@@ -1489,6 +1678,18 @@ function CoreScene({ isMobile }: { isMobile: boolean }) {
             vertexShader={lineVertexShader}
             fragmentShader={lineFragmentShader}
             uniforms={line4Uniforms}
+            transparent
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </lineSegments>
+
+        <lineSegments geometry={line5Geometry}>
+          <shaderMaterial
+            ref={line5MatRef}
+            vertexShader={lineVertexShader}
+            fragmentShader={lineFragmentShader}
+            uniforms={line5Uniforms}
             transparent
             depthWrite={false}
             blending={THREE.AdditiveBlending}

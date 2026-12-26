@@ -8,6 +8,7 @@ export const ANIMATION_CONFIG = {
       { id: "about-skills", primary: "#38BDF8", secondary: "#0EA5E9" },
       { id: "traceforge", primary: "#818CF8", secondary: "#A78BFA" },
       { id: "pathway-explorer", primary: "#818CF8", secondary: "#A78BFA" },
+      { id: "dipad", primary: "#38BDF8", secondary: "#22C55E" },
       { id: "experience", primary: "#F97316", secondary: "#FB923C" },
       { id: "contact", primary: "#22C55E", secondary: "#4ADE80" },
     ],

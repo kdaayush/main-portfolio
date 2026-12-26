@@ -5,6 +5,7 @@ export type CoreStateName =
   | "SYSTEM MAP"
   | "TRACEFORGE ORBIT"
   | "PATHWAY EXPLORER"
+  | "DIPAD PIPELINE"
   | "EXPERIENCE CLUSTERS"
   | "BEACON";
 
@@ -13,18 +14,19 @@ export const CORE_STATE_NAMES: CoreStateName[] = [
   "SYSTEM MAP",
   "TRACEFORGE ORBIT",
   "PATHWAY EXPLORER",
+  "DIPAD PIPELINE",
   "EXPERIENCE CLUSTERS",
   "BEACON",
 ];
 
 export interface ScrollState {
-  /** Continuous DOM-driven stage index from 0.0 (Hero) to 5.0 (Contact). */
+  /** Continuous DOM-driven stage index from 0.0 (Hero) to 6.0 (Contact). */
   stageProgress: number;
   /** Local scroll progress (0..1) while scrolling through Pathway Explorer. */
   pathwayFlight: number;
   /** Whole document scroll progress (0..1). */
   docProgress: number;
-  /** Discrete active state index (0..5). */
+  /** Discrete active state index (0..6). */
   activeIndex: number;
   /** Timestamp (performance.now()) of last successful Contact form submit. */
   contactSuccessAt: number;
